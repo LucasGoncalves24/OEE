@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html>
+	<head>
+		<title>Cálculo de OEE</title>
+		<style>
+			body {
+            font-family: Arial, sans-serif;
+            background-color: #f7f7f7;
+            margin: 0;
+            padding: 20px;
+			}
+			
+			h1 {
+            text-align: center;
+            color: #333;
+			}
+			
+			label {
+            display: block;
+            margin-bottom: 5px;
+            color: #666;
+			}
+			
+			input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            box-sizing: border-box;
+            margin-bottom: 10px;
+			}
+			
+			button {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            border-radius: 5px;
+            border: none;
+            background-color: #4caf50;
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+			}
+			
+			button:hover {
+            background-color: #45a049;
+			}
+			
+			h2 {
+            color: #333;
+			}
+			
+			p {
+            color: #666;
+			}
+			
+			#resultados {
+            margin-top: 20px;
+            background-color: #fff;
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+			}
+			
+			#oeeChartContainer {
+            margin-top: 20px;
+            max-width: 100%;
+            text-align: center;
+			}
+			
+		</style>
+		<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+		<script>
+			var oeeChart;
+			
+			function calcularOEE() {
+				var tempoProgramado = parseFloat(document.getElementById("tempoProgramado").value);
+				var tempoPreparacao = parseFloat(document.getElementById("tempoPreparacao").value);
+				var tempoReabastecimento = parseFloat(document.getElementById("tempoReabastecimento").value);
+				var quantidadeProduzida = parseFloat(document.getElementById("quantidadeProduzida").value);
+				var quantidadeRefugada = parseFloat(document.getElementById("quantidadeRefugada").value);
+				var tempoCicloPadrao = parseFloat(document.getElementById("tempoCicloPadrao").value);
+				
+				var tempoProducaoReal = tempoProgramado - tempoPreparacao - tempoReabastecimento;
+				var taxaProducaoReal = quantidadeProduzida / tempoProducaoReal; // Converter para minutos
+				var taxaProducaoIdeal = 60 / tempoCicloPadrao; // Converter para minutos
+				
+				var disponibilidade = (tempoProducaoReal / tempoProgramado) * 100;
+				var desempenho = (taxaProducaoReal / taxaProducaoIdeal) * 100;
+				var qualidade = ((quantidadeProduzida - quantidadeRefugada) / quantidadeProduzida) * 100;
+				
+				var oee = (disponibilidade / 100) * (desempenho / 100) * (qualidade / 100) * 100;
+				
+				document.getElementById("disponibilidade").innerHTML = disponibilidade.toFixed(2) + "%";
+				document.getElementById("desempenho").innerHTML = desempenho.toFixed(2) + "%";
+				document.getElementById("qualidade").innerHTML = qualidade.toFixed(2) + "%";
+				document.getElementById("oee").innerHTML = oee.toFixed(2) + "%";
+				
+				if (oeeChart) {
+					oeeChart.data.datasets[0].data = [disponibilidade, desempenho, qualidade];
+					oeeChart.update();
+					} else {
+					var oeeData = {
+						labels: ['Disponibilidade', 'Desempenho', 'Qualidade'],
+						datasets: [{
+							data: [disponibilidade, desempenho, qualidade],
+							backgroundColor: ['#ff9800', '#2196f3', '#4caf50'],
+							borderWidth: 0
+						}]
+					};
+					
+					var ctx = document.getElementById('oeeChart').getContext('2d');
+					oeeChart = new Chart(ctx, {
+						type: 'doughnut',
+						data: oeeData,
+						options: {
+							responsive: true,
+							maintainAspectRatio: false,
+							legend: {
+								position: 'right',
+								labels: {
+									fontColor: '#333',
+									fontSize: 14,
+									boxWidth: 12
+								}
+							}
+						}
+					});
+				}
+			}
+		</script>
+	</head>
+	<body>
+		<h1>Cálculo de OEE</h1>
+		
+		<label for="tempoProgramado">Tempo Programado (minutos):</label>
+		<input type="number" id="tempoProgramado" onchange="calcularOEE()">
+		
+		<label for="tempoPreparacao">Tempo de Máquina Parada para Preparação (minutos):</label>
+		<input type="number" id="tempoPreparacao" onchange="calcularOEE()">
+		
+		<label for="tempoReabastecimento">Tempo de Máquina Parada Aguardando Reabastecimento (minutos):</label>
+		<input type="number" id="tempoReabastecimento" onchange="calcularOEE()">
+		
+		<label for="quantidadeProduzida">Quantidade Produzida no Período:</label>
+		<input type="number" id="quantidadeProduzida" onchange="calcularOEE()">
+		
+		<label for="quantidadeRefugada">Quantidade de Peças Refugadas:</label>
+		<input type="number" id="quantidadeRefugada" onchange="calcularOEE()">
+		
+		<label for="tempoCicloPadrao">Tempo Ciclo Padrão do Item (segundos):</label>
+		<input type="number" id="tempoCicloPadrao" onchange="calcularOEE()">
+		
+	<!--<button onclick="calcularOEE()">Calcular</button>--->
+		
+		<div id="resultados">
+			<h2>Resultados:</h2>
+			<p>Disponibilidade: <span id="disponibilidade"></span></p>
+			<p>Desempenho: <span id="desempenho"></span></p>
+			<p>Qualidade: <span id="qualidade"></span></p>
+			<p>OEE: <span id="oee"></span></p>
+			<div id="oeeChartContainer">
+				<canvas id="oeeChart"></canvas>
+			</div>
+		</div>
+	</body>
+</html>
